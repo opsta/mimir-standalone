@@ -1,0 +1,88 @@
+# Default values for mimir-standalone.
+# Grafana Mimir, all-in-one (-target=all), single pod, filesystem storage.
+
+image:
+  repository: grafana/mimir
+  # Defaults to .Chart.AppVersion when empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+# Set fullnameOverride to pin the resource/Service name (e.g. "mimir") when a
+# consumer expects a fixed Service hostname.
+fullnameOverride: ""
+
+# All-in-one is a single process; running >1 replica with filesystem storage is
+# unsupported (separate pods do not share the filesystem). Keep at 1; for HA use
+# grafana/mimir-distributed with object storage instead.
+replicas: 1
+
+serviceAccount:
+  create: true
+  name: ""
+
+service:
+  type: ClusterIP
+  port: 8080       # Mimir HTTP (push /api/v1/push, query /prometheus, /ready)
+  grpcPort: 9095   # Mimir gRPC
+
+persistence:
+  enabled: true
+  storageClass: ""           # "" → cluster default StorageClass
+  accessMode: ReadWriteOnce
+  size: 10Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+multitenancy:
+  # When true, every request must carry an X-Scope-OrgID header.
+  enabled: true
+
+# compactor_blocks_retention_period (how long blocks are kept). "0" = infinite.
+retention: 8760h   # 365 days
+
+# Free-form Grafana Mimir config, deep-merged OVER the chart's all-in-one
+# defaults and rendered to /etc/mimir/mimir.yaml. Same shape as
+# grafana/mimir-distributed's `mimir.structuredConfig`, so config is portable
+# between this chart (standalone) and mimir-distributed (HA). -config.expand-env
+# is enabled, so ${VAR} references resolve from container env (see extraEnv).
+structuredConfig: {}
+
+# Extra args appended to the container (map of flag:value, rendered as -flag=value).
+extraArgs: {}
+
+# Extra environment (e.g. object-storage credentials referenced as ${VAR} in
+# structuredConfig). Standard core/v1 EnvVar entries.
+extraEnv: []
+# envFrom entries (e.g. a secret of S3 credentials).
+extraEnvFrom: []
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 10001
+  runAsUser: 10001
+  runAsGroup: 10001
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

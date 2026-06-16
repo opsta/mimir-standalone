@@ -1,0 +1,32 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v5
+      - name: helm lint
+        run: helm lint .
+      - name: helm template (render all paths)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/render
+          helm template t . > /tmp/render/default.yaml
+          helm template t . --set persistence.enabled=false > /tmp/render/no-pvc.yaml
+          helm template t . --set multitenancy.enabled=false \
+            --set 'structuredConfig.limits.max_global_series_per_user=1000' > /tmp/render/overrides.yaml
+      - name: kubeconform (schema validation)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz kubeconform
+          ./kubeconform -strict -summary -kubernetes-version 1.29.0 /tmp/render/*.yaml

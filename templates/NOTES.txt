@@ -1,0 +1,18 @@
+{{ include "mimir-standalone.fullname" . }} is deploying Grafana Mimir in all-in-one
+(-target=all) mode, single pod, filesystem storage.
+
+In-cluster endpoint (ClusterIP):
+  http://{{ include "mimir-standalone.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+  Push (remote_write):  POST .../api/v1/push
+  Query (PromQL):       GET  .../prometheus/api/v1/query
+  Ready:                GET  .../ready
+{{ if .Values.multitenancy.enabled }}
+Multitenancy is ON — every request MUST send an `X-Scope-OrgID: <tenant>` header.
+{{- end }}
+
+Check rollout:
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "mimir-standalone.fullname" . }}
+
+This is a single-node/standalone backend. For HA, use grafana/mimir-distributed
+with object storage (the structuredConfig values are portable).

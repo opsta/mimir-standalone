@@ -1,0 +1,7 @@
+.git/
+.github/
+ci/
+*.tgz
+.gitignore
+.DS_Store
+README.md

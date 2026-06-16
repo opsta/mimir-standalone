@@ -1,0 +1,35 @@
+name: release
+
+# Package the chart at the SemVer from the git tag (vX.Y.Z) and push it to
+# GHCR as an OCI artifact: oci://ghcr.io/opsta/mimir-standalone:X.Y.Z
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v5
+      - name: log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: lint
+        run: helm lint .
+      - name: package + push at the tag version
+        run: |
+          set -euo pipefail
+          VER="${GITHUB_REF_NAME#v}"   # strip leading v for the SemVer chart version
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || { echo "::error::release tag must be vMAJOR.MINOR.PATCH (got '$GITHUB_REF_NAME')"; exit 1; }
+          rm -rf /tmp/chart && mkdir -p /tmp/chart
+          helm package . --version "$VER" -d /tmp/chart
+          helm push "/tmp/chart/mimir-standalone-${VER}.tgz" oci://ghcr.io/opsta

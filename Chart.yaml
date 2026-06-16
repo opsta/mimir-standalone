@@ -1,0 +1,32 @@
+apiVersion: v2
+name: mimir-standalone
+description: >-
+  Grafana Mimir in all-in-one (monolithic, -target=all) single-pod mode with
+  filesystem storage — a lightweight standalone metrics backend for dev, small,
+  or single-node clusters where the distributed topology is overkill (and where
+  filesystem storage cannot work across separate microservice pods). The Mimir
+  config is a structuredConfig passthrough, portable to grafana/mimir-distributed
+  for HA.
+type: application
+
+# Chart version follows SemVer and is set at release time from the git tag
+# (vX.Y.Z) by .github/workflows/release.yml; this default is a dev placeholder.
+version: 0.1.0
+# Tracks the bundled Grafana Mimir app version (image tag default).
+appVersion: "3.0.4"
+
+keywords:
+  - mimir
+  - metrics
+  - prometheus
+  - observability
+  - monolithic
+  - standalone
+home: https://github.com/opsta/mimir-standalone
+sources:
+  - https://github.com/opsta/mimir-standalone
+  - https://github.com/grafana/mimir
+maintainers:
+  - name: Opsta
+    url: https://opsta.dev
+kubeVersion: ">=1.20.0-0"
